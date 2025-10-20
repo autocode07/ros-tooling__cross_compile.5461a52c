@@ -211,63 +211,6 @@ class DockerConfig:
 class SysrootCompiler:
     """Build Docker containers for cross-compiling ROS2 packages."""
 
-    def __init__(
-      self,
-      cc_root_dir: str,
-      ros_workspace_dir: str,
-      platform: Platform,
-      docker_config: DockerConfig,
-      custom_setup_script_path: Optional[str] = None,
-      custom_data_dir: Optional[str] = None,
-    ) -> None:
-        """
-        Construct a SysrootCompiler object building ROS 2 Docker container.
-
-        :param cc_root_dir: The directory containing the 'sysroot' directory
-                            with the ROS2 workspace and QEMU binaries.
-        :param ros_workspace_dir: The name of the directory containing the
-                                  ROS2 packages (inside a 'src' directory).
-        :param platform: A custom object used to specify the the platform for
-                         cross-compilation.
-        :param docker_config: A custom object used to specify the configuration
-                              of the Docker image to build.
-        :param custom_setup_script_path: Optional path to a custom setup script
-                                         to run arbitrary commands
-        :param custom_data_dir: Optional path to a custom directory of data that
-                                `custom_setup_script` can utilize
-        """
-        if not isinstance(cc_root_dir, str):
-            raise TypeError('Argument `cc_root_dir` must be of type string.')
-        if not isinstance(ros_workspace_dir, str):
-            raise TypeError(
-                'Argument `ros_workspace_dir` must be of type string.')
-        if not isinstance(platform, Platform):
-            raise TypeError('Argument `platform` must be of type Platform.')
-        if not isinstance(docker_config, DockerConfig):
-            raise TypeError(
-                'Argument `docker_config` must be of type DockerConfig.')
-
-        workspace_root = Path(cc_root_dir).resolve()
-        self._target_sysroot = workspace_root / SYSROOT_DIR_NAME
-        self._ros_workspace_relative_to_sysroot = ros_workspace_dir
-        self._ros_workspace_dir = self._target_sysroot / self._ros_workspace_relative_to_sysroot
-        self._qemu_directory = self._target_sysroot / QEMU_DIR_NAME
-        self._final_dockerfile_path = (
-            self._target_sysroot / ROS_DOCKERFILE_NAME)
-        self._system_setup_script_path = Path()
-        self._build_setup_script_path = Path()
-        self._platform = platform
-        self._docker_config = docker_config
-        self._setup_sysroot_dir(custom_setup_script_path, custom_data_dir)
-
-    def get_system_setup_script_path(self) -> Path:
-        """Return the path to the system setup script."""
-        return self._system_setup_script_path
-
-    def get_build_setup_script_path(self) -> Path:
-        """Return the path to the build setup script."""
-        return self._build_setup_script_path
-
     def _setup_sysroot_dir(self, custom_script: Optional[str], custom_data: Optional[str]) -> None:
         """
         Check to make sure the sysroot directory is setup correctly.
@@ -330,6 +273,79 @@ class SysrootCompiler:
                 custom_script_file.write('#!/bin/sh\necho "No custom setup"\n')
             logger.debug('No custom script provided - created empty script')
 
+    def get_build_setup_script_path(self) -> Path:
+        """Return the path to the build setup script."""
+        return self._build_setup_script_path
+
+    def __init__(
+      self,
+      cc_root_dir: str,
+      ros_workspace_dir: str,
+      platform: Platform,
+      docker_config: DockerConfig,
+      custom_setup_script_path: Optional[str] = None,
+      custom_data_dir: Optional[str] = None,
+    ) -> None:
+        """
+        Construct a SysrootCompiler object building ROS 2 Docker container.
+
+        :param cc_root_dir: The directory containing the 'sysroot' directory
+                            with the ROS2 workspace and QEMU binaries.
+        :param ros_workspace_dir: The name of the directory containing the
+                                  ROS2 packages (inside a 'src' directory).
+        :param platform: A custom object used to specify the the platform for
+                         cross-compilation.
+        :param docker_config: A custom object used to specify the configuration
+                              of the Docker image to build.
+        :param custom_setup_script_path: Optional path to a custom setup script
+                                         to run arbitrary commands
+        :param custom_data_dir: Optional path to a custom directory of data that
+                                `custom_setup_script` can utilize
+        """
+        if not isinstance(cc_root_dir, str):
+            raise TypeError('Argument `cc_root_dir` must be of type string.')
+        if not isinstance(ros_workspace_dir, str):
+            raise TypeError(
+                'Argument `ros_workspace_dir` must be of type string.')
+        if not isinstance(platform, Platform):
+            raise TypeError('Argument `platform` must be of type Platform.')
+        if not isinstance(docker_config, DockerConfig):
+            raise TypeError(
+                'Argument `docker_config` must be of type DockerConfig.')
+
+        workspace_root = Path(cc_root_dir).resolve()
+        self._target_sysroot = workspace_root / SYSROOT_DIR_NAME
+        self._ros_workspace_relative_to_sysroot = ros_workspace_dir
+        self._ros_workspace_dir = self._target_sysroot / self._ros_workspace_relative_to_sysroot
+        self._qemu_directory = self._target_sysroot / QEMU_DIR_NAME
+        self._final_dockerfile_path = (
+            self._target_sysroot / ROS_DOCKERFILE_NAME)
+        self._system_setup_script_path = Path()
+        self._build_setup_script_path = Path()
+        self._platform = platform
+        self._docker_config = docker_config
+        self._setup_sysroot_dir(custom_setup_script_path, custom_data_dir)
+
+    def _parse_build_output(self, log_generator) -> None:
+        for chunk in log_generator:
+            # There are two outputs we want to capture, stream and error.
+            # We also want to remove newline (\n) and carriage returns (\r) to
+            # avoid mangled output.
+            error_line = chunk.get('error', None)
+            if error_line:
+                logger.exception(
+                    'Error building sysroot image. The following error was caught:\n%s',
+                    error_line)
+                raise docker.errors.BuildError(error_line)
+            line = chunk.get('stream', '')
+            line = line.rstrip().lstrip()
+            if line:
+                logger.info(line)
+
+    def get_system_setup_script_path(self) -> Path:
+        """Return the path to the system setup script."""
+        return self._system_setup_script_path
+
     def build_workspace_sysroot_image(self) -> None:
         """Build the target sysroot docker image."""
         logger.info('Fetching sysroot base image: %s', self._docker_config.base_image)
@@ -363,21 +379,11 @@ class SysrootCompiler:
 
         logger.info('Successfully created sysroot docker image: %s', image_tag)
 
-    def _parse_build_output(self, log_generator) -> None:
-        for chunk in log_generator:
-            # There are two outputs we want to capture, stream and error.
-            # We also want to remove newline (\n) and carriage returns (\r) to
-            # avoid mangled output.
-            error_line = chunk.get('error', None)
-            if error_line:
-                logger.exception(
-                    'Error building sysroot image. The following error was caught:\n%s',
-                    error_line)
-                raise docker.errors.BuildError(error_line)
-            line = chunk.get('stream', '')
-            line = line.rstrip().lstrip()
-            if line:
-                logger.info(line)
+    def execute_cc_pipeline(self) -> bool:
+        """Execute the entire cross compilation workflow."""
+        self.build_workspace_sysroot_image()
+        self.export_cross_compiled_build()
+        return True
 
     def export_cross_compiled_build(self) -> None:
         """Done cross compiling, export the build into the ROS workspace."""
@@ -404,9 +410,3 @@ class SysrootCompiler:
         logger.info(
             'Successfully exported cross-compiled workspace install to path {}'.format(
                 self._ros_workspace_dir / 'install'))
-
-    def execute_cc_pipeline(self) -> bool:
-        """Execute the entire cross compilation workflow."""
-        self.build_workspace_sysroot_image()
-        self.export_cross_compiled_build()
-        return True
