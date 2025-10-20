@@ -204,8 +204,8 @@ class DockerConfig:
 
     def __str__(self):
         """Return string representation of docker build parameters."""
-        return 'Base Image: {}\nNetwork Mode: {}\nCaching: {}'.format(
-            self.base_image, self.network_mode, self.nocache)
+        cache_str = "nocache" if self.nocache else "cache"
+        return f"{self.base_image}-{self.network_mode}-{cache_str}"
 
 
 class SysrootCompiler:
