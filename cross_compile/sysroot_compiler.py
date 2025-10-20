@@ -379,32 +379,6 @@ class SysrootCompiler:
             if line:
                 logger.info(line)
 
-    def export_cross_compiled_build(self) -> None:
-        """Done cross compiling, export the build into the ROS workspace."""
-        logger.info('Exporting sysroot to path [%s]', self._target_sysroot)
-        with tempfile.TemporaryFile() as install_tar_file:
-            image_tag = self._platform.get_workspace_image_tag()
-            logger.info(
-                'Fetching cross-compiled install directory of image {} into tempfile'.format(
-                    image_tag))
-
-            sysroot_container = DOCKER_CLIENT.containers.run(
-                image=image_tag, detach=True)
-            install_stream, install_stat = sysroot_container.get_archive(
-                '/ros_ws/install_{}'.format(self._platform.arch))
-            install_tar_file.writelines(install_stream)
-            sysroot_container.stop()
-
-            logger.info('Extracting install tarball to {}'.format(self._ros_workspace_dir))
-            # rewind so tarfile can read from the beginning
-            install_tar_file.seek(0)
-            with tarfile.open(fileobj=install_tar_file) as install_tar:
-                install_tar.extractall(str(self._ros_workspace_dir))
-
-        logger.info(
-            'Successfully exported cross-compiled workspace install to path {}'.format(
-                self._ros_workspace_dir / 'install'))
-
     def execute_cc_pipeline(self) -> bool:
         """Execute the entire cross compilation workflow."""
         self.build_workspace_sysroot_image()
