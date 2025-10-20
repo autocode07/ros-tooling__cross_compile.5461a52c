@@ -172,7 +172,8 @@ class Platform:
 
     def get_workspace_image_tag(self) -> str:
         """Generate docker image name and tag."""
-        return getpass.getuser() + '/' + str(self) + ':latest'
+        """TODO: Implement this function"""
+        pass
 
 
 class DockerConfig:
