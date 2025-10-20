@@ -364,20 +364,7 @@ class SysrootCompiler:
         logger.info('Successfully created sysroot docker image: %s', image_tag)
 
     def _parse_build_output(self, log_generator) -> None:
-        for chunk in log_generator:
-            # There are two outputs we want to capture, stream and error.
-            # We also want to remove newline (\n) and carriage returns (\r) to
-            # avoid mangled output.
-            error_line = chunk.get('error', None)
-            if error_line:
-                logger.exception(
-                    'Error building sysroot image. The following error was caught:\n%s',
-                    error_line)
-                raise docker.errors.BuildError(error_line)
-            line = chunk.get('stream', '')
-            line = line.rstrip().lstrip()
-            if line:
-                logger.info(line)
+        pass
 
     def export_cross_compiled_build(self) -> None:
         """Done cross compiling, export the build into the ROS workspace."""
