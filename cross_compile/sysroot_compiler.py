@@ -308,11 +308,11 @@ class SysrootCompiler:
             custom_data_dest, ignore_errors=True
         )  # should not be there unless explicitly specified
         if custom_data:
-            shutil.copytree(custom_data, custom_data_dest)
-            logger.debug('Custom data dir provided - copied')
-        else:
             os.makedirs(custom_data_dest)
             logger.debug('No custom data dir provided - touched empty dir')
+        else:
+            shutil.copytree(custom_data, custom_data_dest)
+            logger.debug('Custom data dir provided - copied')
 
         mixins_src = package_path / 'mixins'
         mixins_dest = self._target_sysroot / 'mixins'
