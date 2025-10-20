@@ -369,11 +369,6 @@ class SysrootCompiler:
             # We also want to remove newline (\n) and carriage returns (\r) to
             # avoid mangled output.
             error_line = chunk.get('error', None)
-            if error_line:
-                logger.exception(
-                    'Error building sysroot image. The following error was caught:\n%s',
-                    error_line)
-                raise docker.errors.BuildError(error_line)
             line = chunk.get('stream', '')
             line = line.rstrip().lstrip()
             if line:
