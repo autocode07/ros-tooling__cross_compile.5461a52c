@@ -211,15 +211,9 @@ class DockerConfig:
 class SysrootCompiler:
     """Build Docker containers for cross-compiling ROS2 packages."""
 
-    def __init__(
-      self,
-      cc_root_dir: str,
-      ros_workspace_dir: str,
-      platform: Platform,
-      docker_config: DockerConfig,
-      custom_setup_script_path: Optional[str] = None,
-      custom_data_dir: Optional[str] = None,
-    ) -> None:
+    def __init__(self, cc_root_dir: str, ros_workspace_dir: str, platform:
+        Platform, docker_config: DockerConfig, custom_setup_script_path:
+        Optional[str]=None, custom_data_dir: Optional[str]=None) ->None:
         """
         Construct a SysrootCompiler object building ROS 2 Docker container.
 
@@ -236,28 +230,23 @@ class SysrootCompiler:
         :param custom_data_dir: Optional path to a custom directory of data that
                                 `custom_setup_script` can utilize
         """
-        if not isinstance(cc_root_dir, str):
-            raise TypeError('Argument `cc_root_dir` must be of type string.')
-        if not isinstance(ros_workspace_dir, str):
-            raise TypeError(
-                'Argument `ros_workspace_dir` must be of type string.')
-        if not isinstance(platform, Platform):
-            raise TypeError('Argument `platform` must be of type Platform.')
-        if not isinstance(docker_config, DockerConfig):
-            raise TypeError(
-                'Argument `docker_config` must be of type DockerConfig.')
-
-        workspace_root = Path(cc_root_dir).resolve()
-        self._target_sysroot = workspace_root / SYSROOT_DIR_NAME
-        self._ros_workspace_relative_to_sysroot = ros_workspace_dir
-        self._ros_workspace_dir = self._target_sysroot / self._ros_workspace_relative_to_sysroot
-        self._qemu_directory = self._target_sysroot / QEMU_DIR_NAME
-        self._final_dockerfile_path = (
-            self._target_sysroot / ROS_DOCKERFILE_NAME)
-        self._system_setup_script_path = Path()
-        self._build_setup_script_path = Path()
         self._platform = platform
         self._docker_config = docker_config
+    
+        # Set up directory paths
+        self._cc_root_dir = Path(cc_root_dir)
+        self._target_sysroot = self._cc_root_dir / SYSROOT_DIR_NAME
+        self._ros_workspace_dir = self._target_sysroot / ros_workspace_dir
+        self._qemu_directory = self._target_sysroot / QEMU_DIR_NAME
+        self._final_dockerfile_path = self._target_sysroot / ROS_DOCKERFILE_NAME
+        self._ros_workspace_relative_to_sysroot = ros_workspace_dir
+    
+        # Set up setup script paths
+        package_path = Path(__file__).parent
+        self._system_setup_script_path = package_path / 'mixins' / 'setup-system.sh'
+        self._build_setup_script_path = package_path / 'mixins' / 'setup-build.sh'
+    
+        # Setup and validate the sysroot directory
         self._setup_sysroot_dir(custom_setup_script_path, custom_data_dir)
 
     def get_system_setup_script_path(self) -> Path:
