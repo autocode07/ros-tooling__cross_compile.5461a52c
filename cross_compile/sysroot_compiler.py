@@ -375,7 +375,6 @@ class SysrootCompiler:
                     error_line)
                 raise docker.errors.BuildError(error_line)
             line = chunk.get('stream', '')
-            line = line.rstrip().lstrip()
             if line:
                 logger.info(line)
 
