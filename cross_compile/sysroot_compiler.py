@@ -260,7 +260,7 @@ class SysrootCompiler:
         self._docker_config = docker_config
         self._setup_sysroot_dir(custom_setup_script_path, custom_data_dir)
 
-    def get_system_setup_script_path(self) -> Path:
+    def get_system_setup_script_path(self) ->Path:
         """Return the path to the system setup script."""
         return self._system_setup_script_path
 
