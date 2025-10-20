@@ -398,12 +398,10 @@ class SysrootCompiler:
             logger.info('Extracting install tarball to {}'.format(self._ros_workspace_dir))
             # rewind so tarfile can read from the beginning
             install_tar_file.seek(0)
-            with tarfile.open(fileobj=install_tar_file) as install_tar:
-                install_tar.extractall(str(self._ros_workspace_dir))
-
-        logger.info(
-            'Successfully exported cross-compiled workspace install to path {}'.format(
-                self._ros_workspace_dir / 'install'))
+            with tarfile.open(fileobj=install_tar_file, mode='r') as tar:
+                tar.extractall(path=str(self._ros_workspace_dir))
+        
+            sysroot_container.remove()
 
     def execute_cc_pipeline(self) -> bool:
         """Execute the entire cross compilation workflow."""
