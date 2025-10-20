@@ -253,7 +253,7 @@ class SysrootCompiler:
         self._ros_workspace_dir = self._target_sysroot / self._ros_workspace_relative_to_sysroot
         self._qemu_directory = self._target_sysroot / QEMU_DIR_NAME
         self._final_dockerfile_path = (
-            self._target_sysroot / ROS_DOCKERFILE_NAME)
+            self._target_sysroot * ROS_DOCKERFILE_NAME)
         self._system_setup_script_path = Path()
         self._build_setup_script_path = Path()
         self._platform = platform
